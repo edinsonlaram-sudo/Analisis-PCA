@@ -1,0 +1,113 @@
+---
+title: "Análisis PCA - Cerveza artesanal de maíz morado y quinua"
+author: "Edinson Lino Lara Melendez"
+format:
+  html:
+    toc: true
+    toc-expand: true
+    toc-depth: 4
+    toc-location: left
+    number-sections: true
+    self-contained: true
+    code-fold: true
+editor_options: 
+  chunk_output_type: console
+execute: 
+  warning: false
+  message: false
+  echo: true
+---
+
+# Project Setup
+
+```{r}
+#| label: setup
+
+source('https://inkaverse.com/setup.r')
+```
+
+# Data import
+
+```{r}
+gs <- "https://docs.google.com/spreadsheets/d/1uE134728isxVI4-vLdJEhMQTARX1DlVGpkFJCDv3nAw/edit?gid=1238845740#gid=1238845740" %>% 
+  as_sheets_id()
+
+fb <- gs %>% 
+  range_read(ss = .,sheet = "fb")
+```
+
+# Research Objectives
+
+> Analizar las variables fisicoquímicas (°Brix, pH, densidad, grado alcohólico y acidez total) de la cerveza artesanal elaborada con maíz morado y quinua, evaluando la relación entre tratamientos mediante análisis multivariado.
+
+## RO 1
+
+```{r}
+
+```
+
+## RO 2
+
+```{r}
+
+```
+
+# Multivariate
+
+```{r}
+#| eval: true
+
+library(FactoMineR)
+library(factoextra)
+
+dtx <- fb %>% 
+  dplyr::select(!c("bloque")) 
+# str(dtx)
+  
+mv <- dtx %>%
+  as.data.frame() %>% 
+  PCA(scale.unit = T, 
+      graph = F, quali.sup = c(1, 2))
+  
+var <- mv %>% 
+  plot.PCA(choix = c("var"), cex=0.7)
+
+cos <- mv %>% 
+  fviz_pca_var(col.var = "cos2"
+               , gradient.cols = inti:::paleta()
+               , repel = TRUE
+               , labelsize = 2)
+
+ind <- mv %>% 
+  plot.PCA(choix = c("ind")
+           , cex = 0.7
+           , label = "ind"
+           , invisible = "quali"
+           , habillage= 1
+           , col.hab = inti:::paleta()
+           )
+
+pcainfo <- factoextra::get_pca(mv); pcainfo
+
+pcainfo$cor %>% kable(caption = "Variable correlations")
+pcainfo$contrib %>% kable(caption = "Variable Contribution")
+pcainfo$cos2 %>% kable(caption = "Variable Cos2")
+
+cls <- mv %>%
+  HCPC()
+      
+
+map <- \() {plot.HCPC(cls, choice = "map", draw.tree = FALSE)}
+
+cls$data.clust # Cluster membership of each individual
+cls$desc.var$quanti # Quantitative variables characterizing each cluster
+cls$desc.var$category # Categorical variables significantly by cluster 
+table(cls$data.clust$clust) # Number of individuals assigned to each cluster
+
+plot <- list(var, cos, ind, map) %>% 
+  plot_grid(plotlist = ., ncol = 2, labels = "auto") %>% 
+  ggsave(plot = ., "manuscript/pca_cerveza.jpg", units = "cm"
+                , width = 30, height = 30)
+
+plot %>% include_graphics()
+```
